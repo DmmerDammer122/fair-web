@@ -6,7 +6,7 @@ import { CityTheme } from "@/components/CityTheme";
 import { CurrentCity } from "@/components/currentCity";
 import { PhaseBadge } from "@/components/PhaseBadge";
 import { getFair, type Contact, type FairDetails, type FairPhase, type OwnerNote } from "@/lib/api";
-import { emojiFor, formatDay, formatDuration, formatRupees, formatTime } from "@/lib/format";
+import { emojiFor, formatDay, formatDuration, formatRupees, formatTime, placeTags } from "@/lib/format";
 
 export async function generateMetadata({ params }: PageProps<"/fairs/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -55,6 +55,11 @@ async function FairContent({ id }: { id: string }) {
                   <span aria-hidden>{emojiFor(fair.category.slug)}</span> {fair.category.name}
                 </span>
                 {fair.phase !== "UPCOMING" ? <PhaseBadge phase={fair.phase} /> : null}
+                {placeTags(fair.venueType, fair.setting).map((tag) => (
+                  <span key={tag} className="rounded-full border border-line px-3 py-1 text-sm">
+                    {tag}
+                  </span>
+                ))}
               </div>
               <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">{fair.title}</h1>
               <StatusBanner fair={fair} />
@@ -140,7 +145,7 @@ async function FairContent({ id }: { id: string }) {
           {/* Sidebar: where + contact */}
           <aside className="space-y-6 lg:sticky lg:top-20 lg:self-start">
             <Location fair={fair} />
-            <Contacts contacts={fair.contacts} />
+            <Contacts contacts={fair.contacts} fair={fair} />
           </aside>
         </div>
       </div>
@@ -183,7 +188,22 @@ function Location({ fair }: { fair: FairDetails }) {
   );
 }
 
-function Contacts({ contacts }: { contacts: Contact[] }) {
+/**
+ * WhatsApp link with a ready-to-send message, so the organiser knows which fair (and date) it is about.
+ * Mentions the next date that hasn't ended, if any.
+ */
+function whatsappWithMessage(c: Contact, fair: FairDetails) {
+  if (!c.whatsappUrl) return null;
+  const firstName = c.name.trim().split(/\s+/)[0];
+  const next = fair.dates.find((d) => d.phase !== "ENDED");
+  const message =
+    `Hi ${firstName}, I found "${fair.title}" (${fair.area.name}, ${fair.city.name}` +
+    `${next ? `, ${formatDay(next.eventDate)}` : ""}) on Pop-up Fairs. ` +
+    "I'd like to know more about it and stall availability.";
+  return `${c.whatsappUrl}?text=${encodeURIComponent(message)}`;
+}
+
+function Contacts({ contacts, fair }: { contacts: Contact[]; fair: FairDetails }) {
   return (
     <div className="rounded-2xl border border-line bg-card p-5">
       <h2 className="text-sm font-semibold uppercase tracking-widest text-muted">Contact for a stall</h2>
@@ -204,7 +224,7 @@ function Contacts({ contacts }: { contacts: Contact[] }) {
               </a>
               {c.whatsappUrl ? (
                 <a
-                  href={c.whatsappUrl}
+                  href={whatsappWithMessage(c, fair) ?? c.whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex-1 rounded-xl bg-whatsapp px-3 py-2 text-center text-sm font-medium text-white hover:opacity-90"

@@ -110,7 +110,11 @@ async function CityGrid() {
                 {city.nickname}
               </p>
             ) : null}
-            <p className="mt-2 text-sm text-white/90">See upcoming fairs →</p>
+            <p className="mt-2 text-sm text-white/90">
+              {city.upcomingFairCount
+                ? `${city.upcomingFairCount} upcoming ${city.upcomingFairCount === 1 ? "fair" : "fairs"} →`
+                : "No fairs listed yet →"}
+            </p>
           </div>
           {city.heroImage ? (
             <span className="absolute right-2 top-2 rounded bg-black/40 px-1.5 py-0.5 text-[10px] text-white/80">

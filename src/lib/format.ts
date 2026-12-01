@@ -54,6 +54,33 @@ const categoryEmoji: Record<string, string> = {
   wellness: "🧘",
 };
 
+const venueTypeLabel: Record<string, string> = {
+  MALL: "🏬 Mall",
+  TECH_PARK: "🏢 Tech park",
+  APARTMENT: "🏘️ Apartment",
+  BANQUET_HALL: "🏛️ Banquet hall",
+  OPEN_GROUND: "🌳 Open ground",
+  COMMUNITY_HALL: "🏠 Community hall",
+  HOTEL: "🏨 Hotel",
+  EXHIBITION_CENTRE: "🎪 Exhibition centre",
+  PARK: "🌿 Park",
+  SCHOOL_COLLEGE: "🎓 School / college",
+  OTHER: "📍 Other venue",
+};
+
+const settingLabel: Record<string, string> = {
+  INDOOR: "Indoor",
+  OUTDOOR: "Outdoor",
+  BOTH: "Indoor & outdoor",
+};
+
+/** Small tags for the kind of place and indoor/outdoor; empty when neither is set. */
+export function placeTags(venueType: string | null, setting: string | null) {
+  return [venueType ? venueTypeLabel[venueType] : null, setting ? settingLabel[setting] : null].filter(
+    (t): t is string => Boolean(t),
+  );
+}
+
 export function emojiFor(categorySlug: string) {
   return categoryEmoji[categorySlug] ?? "🎪";
 }

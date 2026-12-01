@@ -14,6 +14,7 @@ export type City = {
   nickname: string | null; // e.g. "The Pink City"
   heroImage: HeroImage | null;
   theme: CityTheme | null;
+  upcomingFairCount: number | null; // only set in the city list (getCities)
 };
 export type Area = { slug: string; name: string };
 export type Category = { slug: string; name: string };
@@ -25,6 +26,26 @@ export type Category = { slug: string; name: string };
 export type FairPhase = "UPCOMING" | "HAPPENING_NOW" | "ENDED" | "POSTPONED" | "CANCELLED" | "CLOSED";
 export type FairStatus = "DRAFT" | "PUBLISHED" | "POSTPONED" | "CANCELLED" | "CLOSED";
 
+export type VenueType =
+  | "MALL"
+  | "TECH_PARK"
+  | "APARTMENT"
+  | "BANQUET_HALL"
+  | "OPEN_GROUND"
+  | "COMMUNITY_HALL"
+  | "HOTEL"
+  | "EXHIBITION_CENTRE"
+  | "PARK"
+  | "SCHOOL_COLLEGE"
+  | "OTHER";
+export type FairSetting = "INDOOR" | "OUTDOOR" | "BOTH";
+
+/** "Indoor / Outdoor" filter on the city page; the API accepts the same slugs. */
+export const SETTINGS = [
+  { slug: "indoor", name: "Indoor" },
+  { slug: "outdoor", name: "Outdoor" },
+] as const;
+
 export type FairCard = {
   id: number;
   title: string;
@@ -33,6 +54,8 @@ export type FairCard = {
   area: Area;
   locationType: LocationType;
   entryFeePaise: number;
+  venueType: VenueType | null;
+  setting: FairSetting | null;
   phase: FairPhase;
   statusNote: string | null;
   nextStartsAt: string; // "2026-11-20T16:00:00", local India time
@@ -94,6 +117,8 @@ export type FairDetails = {
   locationType: LocationType;
   venue: Venue | null;
   entryFeePaise: number;
+  venueType: VenueType | null;
+  setting: FairSetting | null;
   status: FairStatus;
   phase: FairPhase;
   statusNote: string | null;
@@ -124,10 +149,23 @@ export const getHomeFeed = (limit = 6) => get<HomeFeed>(`/api/home?limit=${limit
 export const getFair = (id: string) =>
   /^\d+$/.test(id) ? get<FairDetails>(`/api/fairs/${id}`) : notFound();
 
-export function getFairs(city: string, filters: { category?: string; area?: string }) {
+/** "When" filter on the city page; the API accepts the same slugs. */
+export const DATE_WINDOWS = [
+  { slug: "today", name: "Today" },
+  { slug: "weekend", name: "This weekend" },
+  { slug: "week", name: "Next 7 days" },
+  { slug: "month", name: "This month" },
+] as const;
+
+export function getFairs(
+  city: string,
+  filters: { category?: string; area?: string; when?: string; setting?: string },
+) {
   const qs = new URLSearchParams();
   if (filters.category) qs.set("category", filters.category);
   if (filters.area) qs.set("area", filters.area);
+  if (filters.when) qs.set("when", filters.when);
+  if (filters.setting) qs.set("setting", filters.setting);
   const query = qs.size ? `?${qs}` : "";
   return get<FairCard[]>(`/api/cities/${encodeURIComponent(city)}/fairs${query}`);
 }

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { FairCard } from "@/lib/api";
-import { emojiFor, formatDateTime, formatRupees, formatTime } from "@/lib/format";
+import { emojiFor, formatDateTime, formatRupees, formatTime, placeTags } from "@/lib/format";
 import { PhaseBadge } from "./PhaseBadge";
 
 /** A fair on a listing. showCity adds the city name (used on the all-cities home page). */
@@ -49,6 +49,15 @@ export function FairCardView({ fair, showCity = false }: { fair: FairCard; showC
           {showCity ? `, ${fair.city.name}` : ""}
           {fair.locationType === "AREA_ONLY" ? " · exact venue on request" : ""}
         </p>
+        {placeTags(fair.venueType, fair.setting).length > 0 ? (
+          <div className="flex flex-wrap gap-1.5">
+            {placeTags(fair.venueType, fair.setting).map((tag) => (
+              <span key={tag} className="rounded-full bg-accent-soft px-2 py-0.5 text-xs">
+                {tag}
+              </span>
+            ))}
+          </div>
+        ) : null}
         {fair.statusNote && inactive ? <p className="text-sm text-muted italic">“{fair.statusNote}”</p> : null}
         <div className="mt-auto flex items-center justify-between pt-3 text-sm">
           <span className="text-muted">Entry: {formatRupees(fair.entryFeePaise)}</span>

@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { CityHero } from "@/components/CityHero";
 import { CityTheme } from "@/components/CityTheme";
 import { FairCardView } from "@/components/FairCardView";
-import { getAreas, getCategories, getCity, getFairs } from "@/lib/api";
+import { DATE_WINDOWS, getAreas, getCategories, getCity, getFairs, SETTINGS } from "@/lib/api";
 
 export async function generateMetadata({ params }: PageProps<"/[city]">): Promise<Metadata> {
   const { city } = await params;
@@ -23,12 +23,17 @@ export default function CityPage({ params, searchParams }: PageProps<"/[city]">)
   );
 }
 
-type Filters = { category?: string; area?: string };
+type Filters = { when?: string; setting?: string; category?: string; area?: string };
 
 async function CityContent({ params, searchParams }: Pick<PageProps<"/[city]">, "params" | "searchParams">) {
   const { city: citySlug } = await params;
   const sp = await searchParams;
+  const when = typeof sp.when === "string" ? sp.when : undefined;
+  const setting = typeof sp.setting === "string" ? sp.setting : undefined;
   const filters: Filters = {
+    // Ignore unknown values (e.g. an old or mistyped link) instead of failing the page.
+    when: DATE_WINDOWS.some((w) => w.slug === when) ? when : undefined,
+    setting: SETTINGS.some((s) => s.slug === setting) ? setting : undefined,
     category: typeof sp.category === "string" ? sp.category : undefined,
     area: typeof sp.area === "string" ? sp.area : undefined,
   };
@@ -39,6 +44,7 @@ async function CityContent({ params, searchParams }: Pick<PageProps<"/[city]">, 
     <CityTheme city={city}>
       <CityHero city={city} subtitle="Upcoming pop-up fairs, markets and melas" />
       <div className="mx-auto max-w-6xl px-4 py-8">
+        <FilterRow label="When" options={DATE_WINDOWS} param="when" citySlug={citySlug} filters={filters} />
         <FilterRow
           label="Type"
           options={categories}
@@ -47,6 +53,7 @@ async function CityContent({ params, searchParams }: Pick<PageProps<"/[city]">, 
           filters={filters}
         />
         <FilterRow label="Area" options={areas} param="area" citySlug={citySlug} filters={filters} />
+        <FilterRow label="Place" options={SETTINGS} param="setting" citySlug={citySlug} filters={filters} />
 
         <Suspense key={JSON.stringify(filters)} fallback={<FairGridSkeleton />}>
           <FairGrid citySlug={citySlug} filters={filters} />
@@ -58,17 +65,24 @@ async function CityContent({ params, searchParams }: Pick<PageProps<"/[city]">, 
 
 async function FairGrid({ citySlug, filters }: { citySlug: string; filters: Filters }) {
   const fairs = await getFairs(citySlug, filters);
+  const dateWindow = DATE_WINDOWS.find((w) => w.slug === filters.when);
   if (fairs.length === 0) {
     return (
       <div className="mt-8 rounded-2xl border border-dashed border-line p-10 text-center text-muted">
-        No upcoming fairs match these filters yet.
+        {dateWindow ? `No fairs ${dateWindow.name.toLowerCase()} match these filters.` : "No upcoming fairs match these filters yet."}
+        {dateWindow ? (
+          <Link href={`/${citySlug}`} className="mt-3 block text-sm font-medium text-accent hover:underline">
+            See all upcoming fairs →
+          </Link>
+        ) : null}
       </div>
     );
   }
   return (
     <>
       <p className="mt-6 mb-3 text-sm text-muted">
-        {fairs.length} upcoming {fairs.length === 1 ? "fair" : "fairs"}
+        {fairs.length} {fairs.length === 1 ? "fair" : "fairs"}
+        {dateWindow ? ` ${dateWindow.name.toLowerCase()}` : " coming up"}
       </p>
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {fairs.map((fair) => (
@@ -88,7 +102,7 @@ function FilterRow({
   filters,
 }: {
   label: string;
-  options: { slug: string; name: string }[];
+  options: readonly { slug: string; name: string }[];
   param: keyof Filters;
   citySlug: string;
   filters: Filters;
@@ -96,6 +110,8 @@ function FilterRow({
   const hrefWith = (value?: string) => {
     const next = new URLSearchParams();
     const merged = { ...filters, [param]: value };
+    if (merged.when) next.set("when", merged.when);
+    if (merged.setting) next.set("setting", merged.setting);
     if (merged.category) next.set("category", merged.category);
     if (merged.area) next.set("area", merged.area);
     return next.size ? `/${citySlug}?${next}` : `/${citySlug}`;
