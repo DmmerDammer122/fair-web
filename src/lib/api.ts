@@ -1,5 +1,6 @@
 import "server-only";
 import { notFound } from "next/navigation";
+import { API_BASE_URL } from "./env";
 
 // Types mirror the Spring Boot DTOs in com.fairapp.listing.ListingDtos. Money is in paise.
 
@@ -131,7 +132,7 @@ export type FairDetails = {
   images: FairImage[];
 };
 
-const BASE = process.env.API_BASE_URL ?? "http://localhost:8080";
+const BASE = API_BASE_URL;
 
 /** GET from the API. A 404 from the API becomes this site's 404 page. */
 async function get<T>(path: string): Promise<T> {
